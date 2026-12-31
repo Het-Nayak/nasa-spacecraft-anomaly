@@ -2,7 +2,9 @@
 
 Detecting expert-labelled anomalies in real NASA telemetry from the **SMAP** satellite and the **Curiosity rover (MSL)**. An LSTM learns how each sensor normally behaves, and unusual prediction errors are flagged as anomalies.
 
-<!-- after the Colab run, save one success and one miss from cell 10 into docs/ and link them here -->
+**Result:** the LSTM catches 80 of 105 labelled anomalies with 14 false alarms (F1 0.80). A rolling-mean baseline with the same threshold reaches F1 0.62.
+
+![Channel S-1: the LSTM flags the labelled anomaly](docs/S-1_caught.png)
 
 ## Why it matters
 Spacecraft send back thousands of telemetry channels. Fixed alarm limits miss anomalies that stay inside the normal range but behave wrongly, such as a signal that stops oscillating. The same problem appears in aircraft health monitoring, wind turbines and factory sensors.
@@ -17,18 +19,25 @@ Spacecraft send back thousands of telemetry channels. Fixed alarm limits miss an
 7. **Scoring:** a labelled anomaly is caught if any flag overlaps it. A flag that overlaps no label is a false positive.
 
 ## Results
-Fill in from the `summary.csv` of the v2 run.
+All 81 channels, trained in 29 minutes on a Colab T4 GPU:
 
-| Method | Precision | Recall | F1 |
-|---|---|---|---|
-| LSTM | | | |
-| Rolling-mean baseline | | | |
-| Last-value baseline | | | |
-| *Telemanom, as reported in its README* | *87.5%* | *80.0%* | *not reported (F0.5 = 0.71)* |
+| Method | Caught | False alarms | Missed | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| **LSTM** | 80 | 14 | 25 | 85.1% | 76.2% | **0.804** |
+| Rolling-mean baseline | 56 | 20 | 49 | 73.7% | 53.3% | 0.619 |
+| Last-value baseline | 46 | 5 | 59 | 90.2% | 43.8% | 0.590 |
+| *Telemanom, as reported in its README* | | | | *87.5%* | *80.0%* | *not reported (F0.5 = 0.71)* |
 
-`run.py` also prints a 95% interval for the F1 difference between the LSTM and each baseline, from resampling channels. If it contains 0, the data can't tell the two apart.
+By spacecraft, the LSTM scores F1 0.814 on SMAP (57 of 69 caught, 14 false alarms) and 0.780 on MSL (23 of 36 caught, none).
 
-**Error analysis:** add 2-3 sentences on what was missed and why.
+The LSTM's lead in F1 is +0.185 over the rolling mean (95% interval +0.101 to +0.270) and +0.214 over the last value (+0.117 to +0.314), from resampling channels. Both intervals exclude 0. Precision and recall are slightly below the figures Telemanom reports.
+
+### Error analysis
+- **Misses are mostly silent.** 17 of the 25 misses are on 14 channels where the LSTM caught nothing, and on 13 of those it raised no flag at all.
+- **Example, channel E-9 (below):** the LSTM overshoots the normal peaks, so its everyday error is already about as large as the error during the anomaly, and nothing stands out.
+- **False alarms cluster.** All 14 are on SMAP. Five of them, on channels E-1, E-3, E-10, E-11 and E-12, start within 25 timesteps of each other (1747 to 1772). That may be a shared event that isn't labelled, but I haven't confirmed it.
+
+![Channel E-9: a missed anomaly](docs/E-9_missed.png)
 
 ## What went wrong in v1
 The first version scored F1 0.487 (recall 0.362) and did not beat a rolling mean (0.497). Comparing it with NASA's source code turned up mistakes in the threshold step:
@@ -36,6 +45,8 @@ The first version scored F1 0.487 (recall 0.362) and did not beat a rolling mean
 - Errors were smoothed over about 5% of the whole series instead of 5% of a 2,100-error window.
 - One threshold was used for the whole series, so a long anomaly raised its own threshold.
 - The first errors had no history behind them and caused false alarms at the start of several channels.
+
+Running the corrected detection step on v1's saved predictions, with no retraining, raised the LSTM's F1 from 0.487 to 0.796. Retraining for v2 took it to 0.804, so almost all of the gain came from the detection step, not the network.
 
 v2 re-implements the published method. `tests/compare_with_telemanom.py` runs it next to NASA's own code on 200 random series: 199 give identical ranges, and one differs by a single timestep.
 
