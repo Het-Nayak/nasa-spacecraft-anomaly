@@ -1,4 +1,4 @@
-"""One LSTM per channel that predicts the next sensor value from the last `window` steps."""
+"""One LSTM per channel that predicts the next `n_predictions` sensor values from the last `window` steps."""
 import numpy as np
 import tensorflow as tf
 from tensorflow import keras
@@ -12,21 +12,23 @@ def build_model(n_features: int, cfg: Config) -> keras.Model:
         last = i == len(cfg.lstm_units) - 1
         model.add(keras.layers.LSTM(units, return_sequences=not last))
         model.add(keras.layers.Dropout(cfg.dropout))
-    model.add(keras.layers.Dense(1))
+    model.add(keras.layers.Dense(cfg.n_predictions))
     model.compile(optimizer="adam", loss="mse")
     return model
 
 
-def train_model(X: np.ndarray, y: np.ndarray, cfg: Config, verbose: int = 0) -> keras.Model:
+def train_model(X: np.ndarray, Y: np.ndarray, cfg: Config, verbose: int = 0):
+    """Returns (model, epochs trained)."""
     tf.random.set_seed(cfg.seed)
     model = build_model(X.shape[-1], cfg)
-    stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=cfg.patience,
+    stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=cfg.patience, min_delta=cfg.min_delta,
                                          restore_best_weights=True)
     # validation_split takes the LAST 20% of the windows, so validation is later in time than training
-    model.fit(X, y, epochs=cfg.epochs, batch_size=cfg.batch_size,
+    history = model.fit(X, Y, epochs=cfg.epochs, batch_size=cfg.batch_size,
               validation_split=cfg.val_split, callbacks=[stop], verbose=verbose, shuffle=True)
-    return model
+    return model, len(history.epoch)
 
 
 def predict(model: keras.Model, X: np.ndarray, batch_size: int = 512) -> np.ndarray:
-    return model.predict(X, batch_size=batch_size, verbose=0).ravel()
+    """Returns shape (n_windows, n_predictions)."""
+    return model.predict(X, batch_size=batch_size, verbose=0)

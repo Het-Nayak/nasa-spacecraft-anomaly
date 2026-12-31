@@ -24,22 +24,40 @@ def load_channel(data_dir: str, chan_id: str):
     return train, test
 
 
-def make_windows(arr: np.ndarray, window: int):
-    """X[i] = arr[i : i+window] (all columns), y[i] = arr[i+window, 0] (the sensor value).
+def _input_windows(arr: np.ndarray, window: int, n: int) -> np.ndarray:
+    idx = np.arange(window)[None, :] + np.arange(n)[:, None]
+    return arr[idx]
 
-    Prediction i therefore belongs to timestep i + window of the original series.
-    """
+
+def make_train_windows(arr: np.ndarray, window: int, n_pred: int):
+    """X[i] = arr[i : i+window] (all columns); Y[i] = sensor values at i+window ... i+window+n_pred-1."""
+    n = len(arr) - window - n_pred + 1
+    if n <= 0:
+        raise ValueError(f"series of length {len(arr)} too short for window {window} + {n_pred} predictions")
+    X = _input_windows(arr, window, n)
+    Y = np.stack([arr[window + k: window + k + n, 0] for k in range(n_pred)], axis=1)
+    return X, Y
+
+
+def make_test_windows(arr: np.ndarray, window: int):
+    """One input window per test timestep from `window` on. y_true[j] is the value at timestep j + window."""
     n = len(arr) - window
     if n <= 0:
         raise ValueError(f"series of length {len(arr)} is shorter than window {window}")
-    idx = np.arange(window)[None, :] + np.arange(n)[:, None]
-    X = arr[idx]
-    y = arr[window:, 0]
-    return X, y
+    return _input_windows(arr, window, n), arr[window:, 0]
 
 
-def labels_to_mask(sequences, length: int) -> np.ndarray:
-    mask = np.zeros(length, dtype=bool)
-    for start, end in sequences:
-        mask[start:end + 1] = True
-    return mask
+def aggregate_predictions(P: np.ndarray, how: str = "first") -> np.ndarray:
+    """P[i, k] predicts timestep i + k. Reduce to one prediction per timestep.
+
+    "first": the most recent one, made 1 step ahead (Telemanom's default).
+    "mean":  the average of all predictions made for that timestep, 1 to n_pred steps ahead.
+    """
+    if how == "first":
+        return P[:, 0]
+    n, n_pred = P.shape
+    total, count = np.zeros(n), np.zeros(n)
+    for k in range(n_pred):
+        total[k:] += P[: n - k, k]
+        count[k:] += 1
+    return total / count

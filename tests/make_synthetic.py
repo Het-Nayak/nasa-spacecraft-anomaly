@@ -27,11 +27,14 @@ def main():
         os.makedirs(os.path.join(args.out, sub), exist_ok=True)
 
     rows = []
-    for chan, craft, kind in [("A-1", "SMAP", "spike"), ("B-1", "MSL", "shift")]:
-        train, test = channel(rng, 2000), channel(rng, 2500)
+    for chan, craft, kind in [("A-1", "SMAP", "spike"), ("B-1", "MSL", "shift"), ("C-1", "SMAP", "long")]:
+        train, test = channel(rng, 2000), channel(rng, 6000 if kind == "long" else 2500)
         if kind == "spike":
             seqs = [[1200, 1215]]
             test[1200:1216, 0] += 3.0                     # point anomaly
+        elif kind == "long":
+            seqs = [[3000, 5000]]
+            test[3000:5001, 0] = 0.5 + 0.4 * test[3000:5001, 0]  # long level shift + damping, a third of the series
         else:
             seqs = [[1800, 1950]]
             test[1800:1951, 0] = 0.2 * test[1800:1951, 0]  # contextual: oscillation collapses
