@@ -28,7 +28,7 @@ All 81 channels, trained in 29 minutes on a Colab T4 GPU:
 | Last-value baseline | 46 | 5 | 59 | 90.2% | 43.8% | 0.590 |
 | *Telemanom, as reported in its README* | | | | *87.5%* | *80.0%* | *not reported (F0.5 = 0.71)* |
 
-By spacecraft, the LSTM scores F1 0.814 on SMAP (57 of 69 caught, 14 false alarms) and 0.780 on MSL (23 of 36 caught, none).
+By spacecraft, the LSTM scores F1 0.814 on SMAP (57 of 69 caught, 14 false alarms) and 0.780 on MSL (23 of 36 caught, no false alarms).
 
 The LSTM's lead in F1 is +0.185 over the rolling mean (95% interval +0.101 to +0.270) and +0.214 over the last value (+0.117 to +0.314), from resampling channels. Both intervals exclude 0. Precision and recall are slightly below the figures Telemanom reports.
 
