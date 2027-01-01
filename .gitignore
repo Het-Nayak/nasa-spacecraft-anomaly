@@ -1,7 +1,7 @@
 data/
 data.zip
 data_synthetic/
-results/
+results*/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/

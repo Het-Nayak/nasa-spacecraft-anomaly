@@ -45,12 +45,15 @@ def main():
     ap.add_argument("--spacecraft", choices=["SMAP", "MSL"])
     ap.add_argument("--channels", nargs="*")
     ap.add_argument("--epochs", type=int)
+    ap.add_argument("--seed", type=int, help="random seed for training (use one --out-dir per seed)")
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
     cfg = Config(data_dir=args.data_dir)
     if args.epochs:
         cfg.epochs = args.epochs
+    if args.seed is not None:
+        cfg.seed = args.seed
     os.makedirs(os.path.join(args.out_dir, "channels"), exist_ok=True)
 
     labels = load_labels(cfg.data_dir)

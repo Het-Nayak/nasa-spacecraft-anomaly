@@ -54,7 +54,7 @@ v2 re-implements the published method. `tests/compare_with_telemanom.py` runs it
 - v2 was built after seeing v1's test results. Its settings come from NASA's published config and were not tuned on the test labels, but this is not a fully blind test.
 - Overlap scoring is lenient: flags are widened by 100 steps on each side, and any overlap counts.
 - Telemanom switches off its warm-up rule for channel C-2, where an anomaly is known to sit. This version doesn't, so that anomaly can't be caught.
-- One model and one random seed per channel. Retraining gives slightly different numbers.
+- The results above are from one training run per channel, and its initial weights were not seeded, so retraining gives slightly different numbers. `colab_seeds.ipynb` measures how much.
 
 ## Run it
 **Google Colab (recommended):** open `colab_run.ipynb`, choose a T4 GPU runtime, and run the cells in order. It downloads the data for you.
@@ -83,9 +83,11 @@ src/baseline.py   the two baselines
 src/evaluate.py   scoring, summary, confidence interval
 run.py            train every channel, then score
 rescore.py        score saved predictions again without retraining
+seeds.py          compare runs that differ only in their random seed
 plot_channel.py   figure for one channel
 tests/            synthetic data, comparison with NASA's code
 colab_run.ipynb   end-to-end Colab notebook
+colab_seeds.ipynb repeat the run with several random seeds
 ```
 
 ## Reference

@@ -1,6 +1,5 @@
 """One LSTM per channel that predicts the next `n_predictions` sensor values from the last `window` steps."""
 import numpy as np
-import tensorflow as tf
 from tensorflow import keras
 
 from .config import Config
@@ -19,7 +18,7 @@ def build_model(n_features: int, cfg: Config) -> keras.Model:
 
 def train_model(X: np.ndarray, Y: np.ndarray, cfg: Config, verbose: int = 0):
     """Returns (model, epochs trained)."""
-    tf.random.set_seed(cfg.seed)
+    keras.utils.set_random_seed(cfg.seed)     # tf.random.set_seed alone leaves Keras 3's initial weights unseeded
     model = build_model(X.shape[-1], cfg)
     stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=cfg.patience, min_delta=cfg.min_delta,
                                          restore_best_weights=True)
